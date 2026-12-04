@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Firewatch
 {
@@ -89,6 +90,24 @@ namespace Firewatch
         //IReportable
         public string ReportSection => "ДАТЧИКИ";
         public string ToReportLine() => $"{_serial};{GetTypeName()};{(IsOperational ? "OK" : "FAIL")}";
+
+        public static BaseSensor? FindSensor(IEnumerable<BaseSensor> sensors, string serial)
+        {
+            foreach (var sensor in sensors)
+            {
+                if (sensor._serial == serial) return sensor;
+            }
+            return null;
+        }
+
+        public static BaseSensor? FindSensor(IEnumerable<BaseSensor> sensors, int id)
+        {
+            foreach (var sensor in sensors)
+            {
+                if (sensor.Id == id) return sensor;
+            }
+            return null;
+        }
     }
 }
 
