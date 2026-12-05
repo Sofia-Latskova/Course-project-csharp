@@ -13,6 +13,7 @@ namespace Firewatch
         public Quadcopter Quadcopter { get; protected set; }
 
         public int Id { get; }
+        public string Serial => _serial;
         public int Durability { get; private set; }
         public bool IsBroken { get; private set; }
 
@@ -78,6 +79,13 @@ namespace Firewatch
         {
             return _serial.GetHashCode();
         }
+        public static bool operator ==(BaseSensor? left, BaseSensor? right)
+        {
+            if (ReferenceEquals(left, right)) return true;
+            if (left is null || right is null) return false;
+            return left.Equals(right);
+        }
+        public static bool operator !=(BaseSensor? left, BaseSensor? right) => !(left == right);
 
         //IDiagnosable
         public bool IsOperational => !IsBroken && Durability > 0;
@@ -108,6 +116,7 @@ namespace Firewatch
             }
             return null;
         }
+        public override string ToString() => Describe();
     }
 }
 
