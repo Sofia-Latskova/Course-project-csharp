@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Firewatch
 {
@@ -12,6 +13,7 @@ namespace Firewatch
         public Quadcopter Quadcopter { get; protected set; }
 
         public int Id { get; }
+        public string Serial => _serial;
         public int Durability { get; private set; }
         public bool IsBroken { get; private set; }
 
@@ -77,6 +79,13 @@ namespace Firewatch
         {
             return _serial.GetHashCode();
         }
+        public static bool operator ==(BaseSensor? left, BaseSensor? right)
+        {
+            if (ReferenceEquals(left, right)) return true;
+            if (left is null || right is null) return false;
+            return left.Equals(right);
+        }
+        public static bool operator !=(BaseSensor? left, BaseSensor? right) => !(left == right);
 
         //IDiagnosable
         public bool IsOperational => !IsBroken && Durability > 0;
@@ -89,6 +98,25 @@ namespace Firewatch
         //IReportable
         public string ReportSection => "ДАТЧИКИ";
         public string ToReportLine() => $"{_serial};{GetTypeName()};{(IsOperational ? "OK" : "FAIL")}";
+
+        public static BaseSensor? FindSensor(IEnumerable<BaseSensor> sensors, string serial)
+        {
+            foreach (var sensor in sensors)
+            {
+                if (sensor._serial == serial) return sensor;
+            }
+            return null;
+        }
+
+        public static BaseSensor? FindSensor(IEnumerable<BaseSensor> sensors, int id)
+        {
+            foreach (var sensor in sensors)
+            {
+                if (sensor.Id == id) return sensor;
+            }
+            return null;
+        }
+        public override string ToString() => Describe();
     }
 }
 
