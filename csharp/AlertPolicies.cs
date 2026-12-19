@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 
 namespace Firewatch
@@ -56,4 +57,31 @@ namespace Firewatch
             return sb.ToString();
         }
     }
+
+    //ЛР 7
+
+    //абстрактная запись
+    public abstract record AlertAction;
+
+    //три варианта реакции на тревогу со своими полями:
+    public sealed record LogRecord(string Message) : AlertAction;
+    public sealed record SirenSignal(int DurationSeconds) : AlertAction;
+    public sealed record EmercomDispatch(string CrewCode, RouteDistance Distance) : AlertAction;
+
+    public static class AlertDispatcher
+    {
+        // Обработка вариантов через switch-выражение (аналог std::visit)
+        public static void ProcessAlertAction(AlertAction action)
+        {
+            string description = action switch
+            {
+                LogRecord log => $"[Record -> LogRecord] Запись в журнал: {log.Message}",
+                SirenSignal siren => $"[Record -> SirenSignal] Сирена включена на {siren.DurationSeconds} сек.",
+                EmercomDispatch dispatch => $"[Record -> EmercomDispatch] Выезд бригады {dispatch.CrewCode}, дистанция до очага: {dispatch.Distance}",
+                _ => throw new ArgumentOutOfRangeException(nameof(action), "Неизвестный тип реакции")
+            };
+            Console.WriteLine($"  {description}");
+        }
+    }
+
 }
