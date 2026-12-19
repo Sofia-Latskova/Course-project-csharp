@@ -57,5 +57,16 @@ namespace Firewatch
 
         public override string ToString() =>
             $"{Meters / 1000} км {Meters % 1000:D3} м";
+
+        //7лр
+        public static RouteDistance TotalDistance(ReadOnlySpan<RouteDistance> segments)
+        {
+            var sum = new RouteDistance(0);
+            foreach (var seg in segments)
+            {
+                sum += seg;
+            }
+            return sum;
+        }
     }
 }
