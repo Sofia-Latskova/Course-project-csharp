@@ -1,9 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Firewatch
-{
+{ 
+    public readonly record struct PatrolPoint(string Sector, RouteDistance Distance, int HazardLevel, bool Inspected);
     public class FlightTask: IComparable<FlightTask>
     {
+       
         public enum Status
         {
             Created,
@@ -17,6 +21,10 @@ namespace Firewatch
         private Quadcopter _drone;
         private IAlertPolicy? _policy;
 
+        private readonly List<PatrolPoint> _route = new();         // аналог std::vector<PatrolPoint>
+        private readonly LinkedList<string> _sectorQueue = new();  // аналог std::list<std::string>
+        //аналог std::function
+        private Func<RouteDistance, int> _energyFormula = d => (int)(d.Meters / 500);
         // Конструктор по умолчанию
         public FlightTask()
         {
@@ -107,6 +115,50 @@ namespace Firewatch
                return _status == Status.Created;
             }
         }
+
+        //Методы ЛР 7
+        public void SetEnergyFormula(Func<RouteDistance, int> formula)
+        {
+            _energyFormula = formula ?? throw new InvalidMissionStateException("формула расчёта энергии не задана");
+        }
+
+        public int EstimateRouteEnergy() => _route.Sum(p => _energyFormula(p.Distance));
+
+        public void AddPatrolPoint(PatrolPoint point) => _route.Add(point);
+        public IReadOnlyList<PatrolPoint> Route => _route;
+
+        //aналог std::max_element
+        public PatrolPoint? GetLongestSegment() =>
+            _route.Count == 0 ? null : _route.MaxBy(p => p.Distance);
+
+        //aналог std::copy_if
+        public List<PatrolPoint> GetCriticalPoints(int hazardThreshold) =>
+            _route.Where(p => p.HazardLevel >= hazardThreshold).ToList();
+
+        //аналог std::transform
+        public List<int> CalculatePointEnergies() =>
+            _route.Select(p => _energyFormula(p.Distance)).ToList();
+
+        //аналог std::views::filter | std::views::transform 
+        public void PrintDangerousSectors(int hazardThreshold)
+        {
+            //Запрос выполняется только при обходе в цикле foreach
+            var dangerousNames = _route
+                .Where(p => p.HazardLevel >= hazardThreshold)
+                .Select(p => p.Sector);
+
+            Console.Write("  Опасные сектора (LINQ Where+Select): ");
+            foreach (var name in dangerousNames)
+            {
+                Console.Write($"{name}; ");
+            }
+            Console.WriteLine();
+        }
+
+        //аналог std::list + std::find + erase
+        public void EnqueueSector(string sector) => _sectorQueue.AddLast(sector);
+        public bool CancelSector(string sector) => _sectorQueue.Remove(sector);
+        public IEnumerable<string> SectorQueue => _sectorQueue;
 
         public override string ToString()
         {

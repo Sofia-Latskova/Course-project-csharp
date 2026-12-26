@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Firewatch
 {
@@ -11,10 +13,22 @@ namespace Firewatch
             Scanning,
             Returning
         }
+        public enum FlightMode
+        {
+            Eco,      // 1% заряда за точку
+            Standard, // 2% заряда за точку
+            Storm     // 4% заряда за точку
+        }
+        //аналог array
+        public static readonly int[] ModeDrain = { 1, 2, 4 };
 
         public string Number { get; }
         public State CurrentState { get; private set; }
+        public FlightMode Mode { get; set; } = FlightMode.Standard;
         public Battery Battery { get; }
+        //аналог vector
+        private readonly List<BaseSensor> _sensors = new();
+        
 
         public Quadcopter()
         {
@@ -36,11 +50,17 @@ namespace Firewatch
         {
             Number = other.Number;
             CurrentState = other.CurrentState;
-            Battery = new Battery(other.Battery); 
+            Mode = other.Mode;
+            Battery = new Battery(other.Battery);
+            foreach (var sensor in other._sensors)
+            {
+                _sensors.Add(sensor.Clone());
+            }
             Console.WriteLine($"[Quadcopter] Копия: {Number}");
         }
 
         public int BatteryCharge => Battery.ChargePercent;
+        public int CurrentDrain => ModeDrain[(int)Mode];
         public string StateStr
         {
             get
@@ -91,6 +111,45 @@ namespace Firewatch
         }
 
         public bool CanTakeOff => CurrentState == State.OnBase && Battery.ChargePercent >= Battery.MinCharge;
+
+        //Методы работы с бортовыми датчиками
+
+        public void AddSensor(BaseSensor sensor)
+        {
+            if (sensor != null) _sensors.Add(sensor);
+        }
+
+        public int SensorCount => _sensors.Count;
+
+        //аналог std::any_of 
+        public bool HasBrokenSensors() => _sensors.Any(s => !s.IsOperational);
+
+        // аналог std::find_if 
+        public BaseSensor? FindSensor(string serial) => _sensors.Find(s => s.Serial == serial);
+
+        // аналог std::min_element
+        public BaseSensor? GetWeakestSensor() => _sensors.MinBy(s => s.Durability);
+
+        // аналог std::sort
+        public void SortSensorsByDurability() =>
+            _sensors.Sort((a, b) => b.Durability.CompareTo(a.Durability));
+
+        // аналог std::remove_if + erase и захват this
+        public int RemoveWornSensors(int minDurability)
+        {
+            // Лямбда неявно захватывает this (обращается к CurrentState)
+            return _sensors.RemoveAll(s =>
+                CurrentState == State.OnBase && (s.IsBroken || s.Durability < minDurability));
+        }
+
+        public void PrintSensors()
+        {
+            foreach (var s in _sensors)
+            {
+                Console.WriteLine($"    {s.Serial} ({s.GetTypeName()}) — ресурс: {s.Durability}" +
+                                  (s.IsOperational ? " [OK]" : " [FAIL]"));
+            }
+        }
 
         public override string ToString()
         {
